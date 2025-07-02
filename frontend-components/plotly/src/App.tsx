@@ -24,6 +24,20 @@ function App() {
   const [options, setOptions] = useState({});
 
   useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Usiamo il nome del servizio 'app' per la comunicazione tra container.
+        // Docker lo risolverà con l'IP corretto del container del backend.
+        const response = await fetch('http://app:5000/api/v1/data');
+        const data = await response.json();
+        setData(data);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        // Fallback to mockup data if API fails
+        setData(candlestickMockup);
+      }
+    };
+
     if (process.env.NODE_ENV === "production") {
       const interval = setInterval(() => {
         if (window.json_data) {
@@ -34,6 +48,16 @@ function App() {
         }
       }, 100);
       return () => clearInterval(interval);
+    } else {
+      // In sviluppo, carica i dati da un'API locale (eseguita nel container 'app')
+      fetch("http://localhost:5000/api/v1/data")
+        .then((res) => res.json())
+        .then((data) => setData(data))
+        .catch((error) => {
+          console.error("Error fetching data:", error);
+          // Fallback to mockup data if API fails
+          setData(candlestickMockup);
+        });
     }
   }, []);
 
